@@ -4,6 +4,9 @@ import { CreateUserDto } from './dto/createUser.dto';
 import { UpdateUserDto } from './dto/updateUser.dto';
 import { UpdateUserProfileDto } from './dto/updateUserProfile.dto';
 import { AuthGuard } from 'src/guard/auth.guard';
+import { PaginationDto } from './dto/pagination.dto';
+import { SearchUserDto } from './dto/search-user.dto';
+import { SortUserDto } from './dto/sort-user.dto';
 
 @Controller("manager")
 @UseGuards(AuthGuard)
@@ -11,38 +14,29 @@ export class ManagerController {
     constructor(private readonly managerService: ManagerService) { }
 
     @Get("list")
-    getList(
-        @Query('page') page: string,
-        @Query('limit') limit: string
-    ) {
-        const p = Number(page) || 1;
-        const l = Number(limit) || 10;
-        return this.managerService.getList(p, l);
+    getList(@Query() query: PaginationDto) {
+        return this.managerService.getList(query.page, query.limit);
     }
 
     @Get("search")
-    search(
-        @Query('keyword') keyword: string,
-        @Query('page') page: string,
-        @Query('limit') limit: string
-    ) {
-        const p = Number(page) || 1;
-        const l = Number(limit) || 10;
-        return this.managerService.searchUsers(keyword, p, l);
+    search(@Query() query: SearchUserDto) {
+        return this.managerService.searchUsers(
+            query.keyword,
+            query.page,
+            query.limit
+        );
     }
 
     @Get("sort")
-    sort(
-        @Query('field') field: string,
-        @Query('order') order: string,
-        @Query('page') page: string,
-        @Query('limit') limit: string
-    ) {
-        const p = Number(page) || 1;
-        const l = Number(limit) || 10;
-        const sortOrder = order && order.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
+    sort(@Query() query: SortUserDto) {
+        const sortOrder = query.order.toUpperCase() as 'ASC' | 'DESC';
 
-        return this.managerService.sortUsers(field, sortOrder, p, l);
+        return this.managerService.sortUsers(
+            query.field,
+            sortOrder,
+            query.page,
+            query.limit
+        );
     }
 
     @Get("detail/:id")
