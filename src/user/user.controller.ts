@@ -1,5 +1,4 @@
 import { Controller, Get, Query, Post, Body, Put, Param, Delete, Patch } from '@nestjs/common';
-import { CreateUserDto } from './dto/createUser.dto';
 import { UserService } from './user.service';
 
 
@@ -7,10 +6,10 @@ import { UserService } from './user.service';
 export class UserController {
     constructor(private readonly userService: UserService) { }
 
-    @Post('create')
-    create(@Body() createUserDto: CreateUserDto) {
-        return this.userService.createUser(createUserDto);
-    }
+    // @Post('create')
+    // create(@Body() createUserDto: CreateUserDto) {
+    //     return this.userService.createUser(createUserDto);
+    // }
 
     // @Patch('updateUser:id')
     // update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {

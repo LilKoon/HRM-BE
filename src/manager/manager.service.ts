@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, InternalServerErrorException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Not, Brackets, SelectQueryBuilder } from 'typeorm';
 import * as bcrypt from 'bcrypt';
@@ -7,6 +7,9 @@ import { User } from 'src/entities/user.entity';
 import { UserProfile } from 'src/entities/userProfile.entity';
 import { UpdateUserDto } from './dto/updateUser.dto';
 import { UpdateUserProfileDto } from './dto/updateUserProfile.dto';
+import { Role } from 'src/entities/role.entity';
+import { permission } from 'process';
+import { FilterUserDto } from './dto/filterUser.dto';
 
 interface JWTResponse {
     userID: number;
@@ -26,7 +29,10 @@ export class ManagerService {
         @InjectRepository(User)
         private userRepository: Repository<User>,
         @InjectRepository(UserProfile)
-        private userProfileRepository: Repository<UserProfile>
+        private userProfileRepository: Repository<UserProfile>,
+        @InjectRepository(Role)
+        private roleRepository: Repository<Role>,
+
     ) { }
 
     private checkValidEmail(email: string): boolean {
@@ -312,7 +318,50 @@ export class ManagerService {
 
             users.push(user);
         }
-
         return await this.userRepository.save(users);
+    }
+
+
+    async filterUsers(filterDto: FilterUserDto) {
+        try {
+            const { page, limit, keyword, field, order } = filterDto;
+
+            const query = this.userRepository.createQueryBuilder('user');
+
+            if (keyword) {
+                query.andWhere(new Brackets(qb => {
+                    qb.where('user.username LIKE :keyword', { keyword: `%${keyword}%` })
+                        .orWhere('user.email LIKE :keyword', { keyword: `%${keyword}%` })
+                }));
+            }
+
+
+            query.orderBy(`user.${field}`, order.toUpperCase() as 'ASC' | 'DESC');
+
+            const skip = (page - 1) * limit;
+            query.skip(skip).take(limit);
+
+            const [data, total] = await query.getManyAndCount();
+
+            const lastPage = Math.ceil(total / limit);
+            const nextPage = page + 1 > lastPage ? null : page + 1;
+            const prevPage = page - 1 < 1 ? null : page - 1;
+
+            return {
+                data: data,
+                meta: {
+                    total: total,
+                    page: page,
+                    limit: limit,
+                    lastPage: lastPage,
+                    nextPage: nextPage,
+                    prevPage: prevPage
+                }
+            };
+
+        } catch (error) {
+            console.error('Error fetching users:', error);
+            throw new InternalServerErrorException('Failed to fetch user list');
+        }
     }
 }

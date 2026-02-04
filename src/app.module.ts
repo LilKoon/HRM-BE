@@ -10,10 +10,12 @@ import { Employee } from './entities/employee.entity';
 import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
 import { ManagerModule } from './manager/manager.module';
+import { RoleModule } from './role/role.module';
 
 
 @Module({
   imports: [
+    TypeOrmModule.forFeature([UserRoleEntity]),
     TypeOrmModule.forRoot({
       type: 'mysql',
       host: 'localhost',
@@ -24,7 +26,7 @@ import { ManagerModule } from './manager/manager.module';
       entities: [User, Role, UserProfile, UserRoleEntity, Employee],
       synchronize: true,
     }),
-    AuthModule, UserModule, ManagerModule],
+    AuthModule, UserModule, ManagerModule, RoleModule],
 
   controllers: [AppController,],
   providers: [AppService],

@@ -1,15 +1,20 @@
 import { Injectable, CanActivate, ExecutionContext, UnauthorizedException, ForbiddenException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { InjectRepository } from '@nestjs/typeorm';
-import { PERMISSIONS } from 'src/commons/constant/permission.constant';
-import { User } from 'src/entities/user.entity';
 import { Repository } from 'typeorm';
+import { Reflector } from '@nestjs/core';
+import { PERMISSIONS_KEY } from 'src/commons/decorators/permission.decorator';
+import { UserRoleEntity } from 'src/entities/userRole.entity';
+
 
 @Injectable()
 export class AuthGuard implements CanActivate {
     constructor(
-        @InjectRepository(User)
-        private readonly userRepository: Repository<User>,
+        // @InjectRepository(User)
+        // private readonly userRepository: Repository<User>,
+        @InjectRepository(UserRoleEntity)
+        private readonly userRolesRepository: Repository<UserRoleEntity>,
+        private readonly reflector: Reflector,
         private readonly jwtService: JwtService
     ) { }
 
@@ -29,45 +34,43 @@ export class AuthGuard implements CanActivate {
             request['user'] = payload;
             request['id'] = payload.userID;
 
-            const user = await this.userRepository.findOne({
-                where: { id: payload.userID },
-                relations: ['userRoleEntity', 'userRoleEntity.role'],
-            });
+            const requiredPermissions = this.reflector.getAllAndOverride<string[]>(PERMISSIONS_KEY, [
+                context.getHandler(),
+                context.getClass(),
+            ]);
 
-            if (!user) {
-                throw new UnauthorizedException('User not found');
+            if (!requiredPermissions || !requiredPermissions.length) {
+                return true;
             }
 
-            if (!user.userRoleEntity || user.userRoleEntity.length === 0) {
-                throw new ForbiddenException('Forbidden: No roles assigned');
-            }
+            const userRoles = await this.userRolesRepository.find({
+                where: { userId: payload.userID },
+                relations: ['role'],
+            })
+            console.log(userRoles)
+            console.log(requiredPermissions)
 
-            const userPermissions: string[] = [];
-            for (const item of user.userRoleEntity) {
-                if (item.role && item.role.permission) {
-                    userPermissions.push(item.role.permission);
+            let hasPermission = false;
+            let userRoleWithPermission: string[] = [];
+
+            for (const userRoleItem of userRoles) {
+                const role = userRoleItem.role;
+                if (role && Array.isArray(role.permissions)) {
+                    for (const roleItem of role.permissions)
+                        userRoleWithPermission.push(roleItem)
                 }
             }
 
-
-            const requiredPermission = PERMISSIONS.find((p) => {
-                if (p.method !== request.method) return false;
-                if (p.path === request.path) return true;
-                const pathRegexPattern = "^" + p.path.replace(/:[a-zA-Z0-9_]+/g, "[^/]+") + "$";
-                const pathRegex = new RegExp(pathRegexPattern);
-                return pathRegex.test(request.path);
-            });
-
-
-            if (!requiredPermission) {
-                throw new ForbiddenException('Resource is private and permission is not defined');
+            for (const required of requiredPermissions) {
+                if (userRoleWithPermission.includes(required)) {
+                    hasPermission = true;
+                    break;
+                }
             }
+            if (hasPermission) { return true; }
+            throw new UnauthorizedException('No permission required');
 
-            if (userPermissions.includes(requiredPermission.permissions)) {
-                return true;
-            } else {
-                throw new ForbiddenException('Permission Required: Access Denied');
-            }
+
 
         } catch (error) {
             console.error('Auth Guard Error:', error);

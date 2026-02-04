@@ -9,9 +9,8 @@ export class Role {
     @Column()
     nameRole: string;
 
-    @Column()
-    permission: string;
-
+    @Column({ type: "json" })
+    permissions: string[];
 
     @OneToMany(() => UserRoleEntity, (userRoleEntity) => userRoleEntity.role)
     userRoleEntity: UserRoleEntity[];
