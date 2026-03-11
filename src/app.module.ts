@@ -11,6 +11,8 @@ import { AuthModule } from './auth/auth.module';
 import { UserModule } from './user/user.module';
 import { ManagerModule } from './manager/manager.module';
 import { RoleModule } from './role/role.module';
+import { Department } from './entities/department.entity';
+import { EmployeeOrganizationHistory } from './entities/employeeOrganizationHistory.entity';
 
 
 @Module({
@@ -23,7 +25,7 @@ import { RoleModule } from './role/role.module';
       username: 'root',
       password: 'rootpassword',
       database: 'HRM',
-      entities: [User, Role, UserProfile, UserRoleEntity, Employee],
+      entities: [User, Role, UserProfile, UserRoleEntity, Employee, Department, EmployeeOrganizationHistory],
       synchronize: true,
     }),
     AuthModule, UserModule, ManagerModule, RoleModule],
